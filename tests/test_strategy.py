@@ -1,5 +1,5 @@
 import unittest
-from traderoom.strategy import Strategy, StrategyConfig, candle_pattern, ema
+from traderoom.strategy import Strategy, StrategyConfig, candle_pattern, ema, adx, momentum_regime
 from traderoom.models import SignalAction
 
 def series(up=True, n=45):
@@ -28,6 +28,14 @@ class StrategyTests(unittest.TestCase):
         signal = Strategy(StrategyConfig(require_volume=False)).on_market_data(
             {"1h":up,"15m":up,"5m":up})
         self.assertEqual(signal.action, SignalAction.HOLD)
+
+    def test_sideways_market_is_rejected_by_momentum_gate(self):
+        flat = [{"open":100,"high":100.5,"low":99.5,"close":100,"volume":100} for _ in range(45)]
+        cfg = StrategyConfig()
+        self.assertEqual(adx(flat, 14), 0.0)
+        allowed, reason = momentum_regime(flat, cfg)
+        self.assertFalse(allowed)
+        self.assertIn("Sideways", reason)
 
     def test_time_exit(self):
         self.assertEqual(Strategy().early_exit_reason("CE", [], 24, 100, 95, 110),
