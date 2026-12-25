@@ -17,6 +17,9 @@ class StrategyConfig:
     reward_risk: float = 2.0
     max_holding_bars: int = 24
     require_volume: bool = True
+    momentum_adx_period: int = 14
+    minimum_adx: float = 20.0
+    minimum_ema_spread_atr: float = 0.15
 
 
 def ema(values: Sequence[float], period: int) -> list[float]:
@@ -56,6 +59,42 @@ def atr(rows: Sequence[dict[str, Any]], period: int) -> float | None:
                       abs(float(c["low"]) - float(p["close"]))))
     return sum(tr[-period:]) / period
 
+
+def adx(rows: Sequence[dict[str, Any]], period: int = 14) -> float | None:
+    if period < 2 or len(rows) < 2 * period + 1:
+        return None
+    plus_dm, minus_dm, trs = [], [], []
+    for i in range(1, len(rows)):
+        c, p = rows[i], rows[i - 1]
+        up = float(c['high']) - float(p['high'])
+        down = float(p['low']) - float(c['low'])
+        plus_dm.append(up if up > down and up > 0 else 0.0)
+        minus_dm.append(down if down > up and down > 0 else 0.0)
+        trs.append(max(float(c['high'])-float(c['low']), abs(float(c['high'])-float(p['close'])), abs(float(c['low'])-float(p['close']))))
+    dx = []
+    for end in range(period - 1, len(trs)):
+        start = end - period + 1
+        tr = sum(trs[start:end+1])
+        if tr <= 0:
+            dx.append(0.0)
+            continue
+        pdi = 100.0 * sum(plus_dm[start:end+1]) / tr
+        mdi = 100.0 * sum(minus_dm[start:end+1]) / tr
+        total = pdi + mdi
+        dx.append(0.0 if total == 0 else 100.0 * abs(pdi-mdi) / total)
+    return sum(dx[-period:]) / period if len(dx) >= period else None
+
+def momentum_regime(rows: Sequence[dict[str, Any]], cfg: StrategyConfig) -> tuple[bool, str]:
+    strength, volatility, pair = adx(rows, cfg.momentum_adx_period), atr(rows, cfg.atr_period), _ema_pair(rows, cfg)
+    if strength is None or volatility is None or pair is None or volatility <= 0:
+        return False, 'Insufficient data for momentum filter'
+    fast, _, slow, _ = pair
+    separation = abs(fast - slow) / volatility
+    if strength < cfg.minimum_adx:
+        return False, f'Sideways/weak trend: ADX {strength:.1f} below {cfg.minimum_adx:.1f}'
+    if separation < cfg.minimum_ema_spread_atr:
+        return False, f'Low momentum: EMA spread/ATR {separation:.2f} below {cfg.minimum_ema_spread_atr:.2f}'
+    return True, f'Momentum confirmed: ADX {strength:.1f}, EMA spread/ATR {separation:.2f}'
 
 def candle_pattern(rows: Sequence[dict[str, Any]]) -> str | None:
     if len(rows) < 2:
@@ -135,6 +174,9 @@ class Strategy:
         direction = _trend(h1, cfg)
         if not direction:
             return Signal(SignalAction.HOLD, "1H EMA 9/15 trend not aligned and rising/falling")
+        momentum_ok, momentum_reason = momentum_regime(m15, cfg)
+        if not momentum_ok:
+            return Signal(SignalAction.HOLD, momentum_reason)
         if not _pullback(m15, direction, cfg):
             return Signal(SignalAction.HOLD, "15M EMA alignment/pullback not confirmed")
         pattern = candle_pattern(m5)
