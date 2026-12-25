@@ -30,3 +30,12 @@ Quantity = lots × exchange lot size. The exchange lot size must be loaded from 
 Add the exact reverse-engineered rules (timeframe, indicators/thresholds, CE/PE selection, entry trigger, stop, target/trailing logic, time filters) and the intended broker adapter. Then backtest with historical option-premium data including realistic brokerage, STT, exchange charges, GST, stamp duty, spread, and slippage. Paper trade before enabling live execution.
 
 This software is an engineering prototype, not investment advice or a profitability guarantee.
+
+
+## Added execution and research infrastructure
+- Configurable round-trip fee estimator (brokerage, STT, exchange, SEBI, stamp duty, GST); rates are deliberately supplied by configuration and must be checked against the broker's current contract note.
+- Fail-closed order-intent validation: kill switch, explicit live-enable gate, quote freshness, spread cap, order-value cap, and client order ID requirement.
+- Trade-list backtest accounting that subtracts configured round-trip fees.
+- GitHub Actions unit-test workflow.
+
+These are infrastructure components only. There is no broker adapter, market-data feed, historical BANKNIFTY dataset, or encoded TradeRoom signal strategy yet. The system remains paper-only.
