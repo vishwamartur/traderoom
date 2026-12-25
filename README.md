@@ -4,6 +4,7 @@ Paper-first implementation of a reconstructed Mayank Singh / trading-room EMA 9/
 
 ## Encoded baseline v1
 - 1H trend: EMA 9 above EMA 15 and both rising for long; inverse for short.
+- **Momentum gate (15M):** ADX(14) must be at least 20 AND absolute EMA9-EMA15 separation must be at least 0.15 × ATR(14). If either test fails, classify the market as weak/sideways and return HOLD; no candle setup can override this gate.
 - 15M setup: EMA alignment with 1H direction and recent pullback touching EMA 9.
 - 5M confirmation: bullish/bearish pin bar, engulfing, or strong-body candle; volume at least 80% of prior 20-bar average; close beyond previous candle high/low and in upper/lower 30% of its range.
 - Entry trigger: signal-candle high for long or low for short. Execution must wait for a subsequent quote/trade to cross the trigger; no assumed fill at trigger.
@@ -12,7 +13,7 @@ Paper-first implementation of a reconstructed Mayank Singh / trading-room EMA 9/
 - Baseline early exits: 5M close through EMA 9 against position, or after 24 completed 5M bars.
 - Experiments kept disabled: 50% partial at 1R, breakeven stop, EMA 15 trailing. Test separately.
 
-These timeframes, volume threshold, ATR stop and 24-bar exit are explicit research defaults recovered from prior notes and still need comparison with original recordings. No numeric 30-degree EMA slope is used because chart angle is scale/zoom dependent.
+The ADX and EMA-separation thresholds are provisional engineering defaults, not verified Mayank rules. Tune only on training data and validate on untouched chronological periods. These timeframes, volume threshold, ATR stop and 24-bar exit are explicit research defaults recovered from prior notes and still need comparison with original recordings. No numeric 30-degree EMA slope is used because chart angle is scale/zoom dependent.
 
 ## Input contract
 Strategy.on_market_data() accepts a dict with 1h, 15m and 5m arrays. Each array is oldest-first OHLCV dictionaries. Pass completed candles only. It returns HOLD or a CE/PE setup with trigger, stop, target and pattern; it never places orders.
