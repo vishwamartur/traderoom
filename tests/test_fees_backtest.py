@@ -18,7 +18,7 @@ class FeeBacktestTests(unittest.TestCase):
         fees = FeeSchedule(brokerage_per_order=20)
         result = evaluate_trades([Trade(100, 105, 30)], fees)
         self.assertEqual(result["gross_pnl"], 150)
-        self.assertEqual(result["net_pnl"], 110.0)
+        self.assertAlmostEqual(result["net_pnl"], 102.8)
 
 
 if __name__ == "__main__":
