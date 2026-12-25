@@ -18,6 +18,11 @@ class SignalAction(str, Enum):
 class Signal:
     action: SignalAction
     reason: str = "No configured strategy signal"
+    entry_trigger: float | None = None
+    stop_price: float | None = None
+    target_price: float | None = None
+    pattern: str | None = None
+    max_holding_bars: int | None = None
 
 
 @dataclass(frozen=True)
