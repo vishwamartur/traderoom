@@ -32,3 +32,13 @@ Capital ₹20,000; risk 1% per trade; daily loss cap 2%; maximum one lot by defa
 PYTHONPATH=src python -m unittest discover -s tests -v
 
 Engineering research prototype only, not investment advice or a profitability guarantee.
+
+
+## Historical data ingestion (new)
+- `traderoom.data.load_candles(path, interval_minutes=...)` loads normalized OHLCV CSV.
+- Required headers: `timestamp,open,high,low,close,volume`.
+- Naive timestamps are interpreted as Asia/Kolkata; timezone-aware timestamps are converted to Asia/Kolkata.
+- Rows must be strictly chronological, unique, finite, valid OHLC and spaced by a multiple of the selected interval. The loader rejects bad rows instead of sorting or repairing them silently.
+- `load_option_candles` additionally requires `symbol,expiry,strike,option_type,bid,ask`; bid/ask are validated and CE/PE normalized.
+- The loader does not infer missing candles, exchange sessions, expiry calendars, lot sizes, or contract rolls. Those require the historical instrument master and explicit data-vendor conventions.
+- No market data is bundled and no performance result is claimed. Next step is to add provider-specific adapters and synchronized index/option joins after the user chooses a data source.
